@@ -6,6 +6,7 @@ var cors = require('cors')
 
 var indexRouter = require('./routes/index');
 var authRouter = require('./routes/authRoutes');
+const ensureDbConnection = require('./middleware/database');
 
 var app = express();
 
@@ -18,7 +19,7 @@ app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 
 app.use('/', indexRouter);
-app.use('/auth', authRouter);
+app.use('/auth', ensureDbConnection, authRouter);
 app.use(express.static(path.join(__dirname, 'public')));
 
 module.exports = app;

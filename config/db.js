@@ -1,36 +1,29 @@
 var mongoose = require('mongoose');
 
-/**
- * Connect to MongoDB using Mongoose
- * Uses MONGODB_URI environment variable or defaults to local MongoDB
- */
-async function connect() {
-  var mongoUri = process.env.MONGODB_URI;
+let cached = global.mongoose;
 
-  try {
-    await mongoose.connect(mongoUri);
-    console.log('MongoDB connected successfully');
-  } catch (error) {
-    console.error('MongoDB connection error:', error);
-    throw error;
+if (!cached) {
+  cached = global.mongoose = { conn: null, promise: null };
+}
+
+async function connect() {
+  if (cached.conn) return cached.conn;
+
+  if (!cached.promise) {
+    cached.promise = mongoose.connect(process.env.MONGODB_URI, {
+      bufferCommands: false,
+    });
   }
 
-  // Handle connection events
-  mongoose.connection.on('error', function (err) {
-    console.error('MongoDB connection error:', err);
-  });
-
-  mongoose.connection.on('disconnected', function () {
-    console.log('MongoDB disconnected');
-  });
-
-  // Handle app termination
-  process.on('SIGINT', function () {
-    mongoose.connection.close(function () {
-      console.log('MongoDB connection closed through app termination');
-      process.exit(0);
-    });
-  });
+  try {
+    cached.conn = await cached.promise;
+  } catch (e) {
+    cached.promise = null; // Reset on error so next request can retry
+    throw e;
+  }
+  
+  return cached.conn;
 }
+
 
 module.exports = { connect };
