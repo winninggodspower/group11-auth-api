@@ -98,4 +98,10 @@ function refresh(req, res) {
   }
 }
 
-module.exports = { register, login, refresh };
+function profile(req, res) {
+  return res.json(
+    req.user
+  );
+}
+
+module.exports = { register, login, refresh, profile };
